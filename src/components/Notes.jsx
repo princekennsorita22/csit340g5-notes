@@ -5,6 +5,8 @@ const API_URL = import.meta.env.VITE_API_URL
 
 function Notes() {
   const [notes, setNotes] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   const [form, setForm] = useState(() => {
     const saved = localStorage.getItem('draft')
@@ -16,13 +18,37 @@ function Notes() {
   const titleRef = useRef(null)
 
   useEffect(() => {
+    let ignore = false
+
     async function loadNotes() {
-      const response = await fetch(`${API_URL}/notes`)
-      const data = await response.json()
-      setNotes(data)
+      try {
+        const response = await fetch(`${API_URL}/notes`)
+
+        if (!response.ok) {
+          throw new Error('Failed to load notes')
+        }
+
+        const data = await response.json()
+
+        if (!ignore) {
+          setNotes(data)
+        }
+      } catch (error) {
+        if (!ignore) {
+          setError(error.message)
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false)
+        }
+      }
     }
 
     loadNotes()
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   useEffect(() => {
@@ -129,24 +155,32 @@ function Notes() {
       <section className="px-12 py-11">
         <h2 className="mb-6 text-3xl">All notes</h2>
 
-        <ul className="grid grid-cols-3 items-start gap-5">
-          {filteredNotes.map((note) => (
-            <li
-              key={note.id}
-              className="relative min-h-32 bg-white px-6 py-5 shadow-[0_2px_4px_0_rgba(0,0,0,0.2),0_25px_50px_0_rgba(0,0,0,0.1)]"
-            >
-              <NoteCard
-                id={note.id}
-                title={note.title}
-                body={note.body}
-                onDelete={handleDelete}
-              />
-            </li>
-          ))}
-        </ul>
+        {loading && <p>Loading notes...</p>}
 
-        {filteredNotes.length === 0 && (
-          <p className="text-lg text-[#949494]">No notes found</p>
+        {error && <p className="text-red-500">{error}</p>}
+
+        {!loading && !error && (
+          <>
+            <ul className="grid grid-cols-3 items-start gap-5">
+              {filteredNotes.map((note) => (
+                <li
+                  key={note.id}
+                  className="relative min-h-32 bg-white px-6 py-5 shadow-[0_2px_4px_0_rgba(0,0,0,0.2),0_25px_50px_0_rgba(0,0,0,0.1)]"
+                >
+                  <NoteCard
+                    id={note.id}
+                    title={note.title}
+                    body={note.body}
+                    onDelete={handleDelete}
+                  />
+                </li>
+              ))}
+            </ul>
+
+            {filteredNotes.length === 0 && (
+              <p className="text-lg text-[#949494]">No notes found</p>
+            )}
+          </>
         )}
       </section>
     </div>
