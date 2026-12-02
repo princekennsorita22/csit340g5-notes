@@ -1,7 +1,10 @@
 import express from 'express'
 import { createClient } from '@supabase/supabase-js'
+import cors from 'cors'
 
 const app = express()
+
+app.use(cors({ origin: 'http://localhost:5173' }))
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
